@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Planner — Evento</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #e8f542;
+    --accent2: #ff5c35;
+    --text: #f0f0f0;
+    --muted: #888;
+    --faint: #333;
+    --radius: 10px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(14,14,14,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; height: 56px;
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-weight: 800; font-size: 16px; letter-spacing: -0.02em;
+    color: var(--accent);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-logo span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .nav-steps { display: flex; gap: 4px; }
+  .nav-step {
+    font-family: var(--font-mono); font-size: 11px;
+    padding: 4px 12px; border-radius: 20px;
+    color: var(--muted); cursor: pointer;
+    transition: all .2s;
+    border: 1px solid transparent;
+  }
+  .nav-step.active { color: var(--accent); border-color: var(--accent); }
+  .nav-step:hover { color: var(--text); }
+
+  /* HERO */
+  .hero {
+    padding: 120px 32px 60px;
+    max-width: 860px; margin: 0 auto;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--accent2);
+    border: 1px solid var(--accent2); border-radius: 20px;
+    padding: 4px 12px; margin-bottom: 24px;
+  }
+  .hero-tag::before { content: "●"; font-size: 7px; }
+  .hero h1 {
+    font-family: var(--font-head); font-size: clamp(40px, 7vw, 72px);
+    font-weight: 800; line-height: 1.05; letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+  .hero h1 em { color: var(--accent); font-style: normal; }
+  .hero p {
+    color: var(--muted); font-size: 17px; max-width: 520px;
+    line-height: 1.7; margin-bottom: 40px;
+  }
+  .progress-bar-wrap {
+    background: var(--faint); border-radius: 4px; height: 3px;
+    margin-bottom: 8px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; background: var(--accent);
+    border-radius: 4px; transition: width .4s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+  .progress-label {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+
+  /* MAIN CONTENT */
+  .container { max-width: 860px; margin: 0 auto; padding: 0 32px 120px; }
+
+  /* SECTIONS */
+  .section { display: none; animation: fadeIn .3s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 32px; padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--accent); background: rgba(232,245,66,.1);
+    border: 1px solid rgba(232,245,66,.3);
+    border-radius: 6px; padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .section-title {
+    font-family: var(--font-head); font-size: 24px; font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* FORM GRID */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.single { grid-template-columns: 1fr; }
+  .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted); letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  label .req { color: var(--accent2); margin-left: 2px; }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  select,
+  textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(232,245,66,.08);
+  }
+  select { cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; }
+  textarea { min-height: 90px; resize: vertical; }
+
+  /* RADIO PILLS */
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: var(--font-mono); font-size: 12px;
+    border: 1px solid var(--border); border-radius: 20px;
+    padding: 6px 16px; cursor: pointer; color: var(--muted);
+    transition: all .15s; user-select: none;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.selected {
+    background: rgba(232,245,66,.1); border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 8px; }
+  .check-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px;
+    cursor: pointer; transition: border-color .15s;
+    user-select: none;
+  }
+  .check-item:hover { border-color: var(--faint); }
+  .check-item.checked { border-color: var(--accent); }
+  .check-box {
+    width: 18px; height: 18px; border: 1px solid var(--border);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all .15s; font-size: 11px;
+  }
+  .check-item.checked .check-box {
+    background: var(--accent); border-color: var(--accent); color: #0e0e0e;
+  }
+  .check-label { font-size: 14px; color: var(--text); }
+  .check-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* AGENDA BUILDER */
+  .agenda-slot {
+    display: grid; grid-template-columns: 100px 1fr auto;
+    gap: 10px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px;
+    margin-bottom: 8px;
+  }
+  .agenda-slot input[type="time"] { min-width: 0; }
+  .agenda-slot input[type="text"] { min-width: 0; }
+  .remove-btn {
+    background: none; border: none; color: var(--faint);
+    cursor: pointer; font-size: 18px; line-height: 1;
+    padding: 4px; transition: color .15s;
+  }
+  .remove-btn:hover { color: var(--accent2); }
+
+  .add-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--accent); border: 1px dashed rgba(232,245,66,.4);
+    background: none; border-radius: var(--radius);
+    padding: 10px 16px; cursor: pointer;
+    width: 100%; justify-content: center;
+    transition: all .15s; margin-top: 4px;
+  }
+  .add-btn:hover { background: rgba(232,245,66,.05); border-color: var(--accent); }
+
+  /* NAV BUTTONS */
+  .nav-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 40px; padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    font-family: var(--font-mono); font-size: 13px;
+    padding: 12px 28px; border-radius: var(--radius);
+    cursor: pointer; border: none; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-ghost {
+    background: none; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--faint); color: var(--text); }
+  .btn-primary {
+    background: var(--accent); color: #0e0e0e; font-weight: 500;
+  }
+  .btn-primary:hover { background: #d4e03c; }
+  .btn-danger {
+    background: var(--accent2); color: #fff;
+  }
+
+  /* CARD BLOCKS inside sections */
+  .info-block {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .info-block h3 {
+    font-family: var(--font-head); font-size: 14px; font-weight: 700;
+    margin-bottom: 12px; color: var(--accent);
+  }
+
+  /* RANGE SLIDER */
+  .range-wrap { display: flex; align-items: center; gap: 14px; }
+  input[type="range"] {
+    flex: 1; accent-color: var(--accent);
+    height: 4px; cursor: pointer;
+  }
+  .range-val {
+    font-family: var(--font-mono); font-size: 14px;
+    color: var(--accent); min-width: 40px; text-align: right;
+  }
+
+  /* SUMMARY */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .summary-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+  }
+  .summary-card h4 {
+    font-family: var(--font-mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .summary-card p {
+    font-size: 14px; color: var(--text); line-height: 1.5;
+  }
+  .summary-card p.big {
+    font-family: var(--font-head); font-size: 28px; font-weight: 800;
+    color: var(--accent); line-height: 1;
+  }
+  .summary-tag {
+    display: inline-block; font-family: var(--font-mono); font-size: 11px;
+    background: rgba(232,245,66,.1); color: var(--accent);
+    border: 1px solid rgba(232,245,66,.3);
+    border-radius: 20px; padding: 3px 10px; margin: 3px 2px;
+  }
+
+  /* COPY BUTTON */
+  .copy-btn {
+    font-family: var(--font-mono); font-size: 11px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); padding: 6px 14px; border-radius: 6px;
+    cursor: pointer; transition: all .15s; margin-top: 12px;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  /* EXPORT */
+  .export-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    white-space: pre-wrap; word-break: break-word; line-height: 1.8;
+    max-height: 320px; overflow-y: auto;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .form-grid, .form-grid.three, .summary-grid { grid-template-columns: 1fr; }
+    nav { padding: 0 16px; }
+    .hero { padding: 90px 16px 40px; }
+    .container { padding: 0 16px 80px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">⚡ Evento <span>event planner</span></div>
+  <div class="nav-steps" id="navSteps"></div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">Pianificatore Evento</div>
+  <h1>Crea il tuo<br><em>Evento</em></h1>
+  <p>Compila le sezioni per costruire il piano completo del tuo evento — dal concept alla logistica, fino all'agenda definitiva.</p>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <div class="progress-label">
+    <span id="progressSection">Sezione 1 di 6</span>
+    <span id="progressPct">0%</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SECTION 1: CONCEPT -->
+  <div class="section active" id="sec1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Concept &amp; identità</h2>
+    </div>
+
+    <div class="form-grid single" style="margin-bottom:24px;">
+      <div class="field">
+        <label>Nome dell'evento <span class="req">*</span></label>
+        <input type="text" id="eventName" placeholder="es. Catan.ia Design Bomb Vol.1">
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="field">
+        <label>Tema principale <span class="req">*</span></label>
+        <input type="text" id="eventTheme" placeholder="es. AI + Design, Automazione, UX del futuro…">
+      </div>
+      <div class="field">
+        <label>Vincolo creativo <span class="req">*</span></label>
+        <input type="text" id="eventConstraint" placeholder="es. Solo Claude API + foglio Google">
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Formato</label>
+      <div class="pill-group" id="formatPills">
+        <div class="pill" data-val="hackathon">Hackathon</div>
+        <div class="pill" data-val="design-jam">Design Jam</div>
+        <div class="pill" data-val="workshop">Workshop ibrido</div>
+        <div class="pill" data-val="sprint">Sprint serale</div>
+        <div class="pill" data-val="altro">Altro</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Output atteso</label>
+      <div class="pill-group" id="outputPills">
+        <div class="pill" data-val="prototipo">Prototipo funzionante</div>
+        <div class="pill" data-val="pitch">Pitch / Deck</div>
+        <div class="pill" data-val="artwork">Artwork / Visual</div>
+        <div class="pill" data-val="demo">Live Demo</div>
+        <div class="pill" data-val="documento">Documento/Report</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Modalità</label>
+      <div class="pill-group" id="modePills">
+        <div class="pill" data-val="presenzale">In presenza</div>
+        <div class="pill" data-val="online">Online</div>
+        <div class="pill" data-val="ibrido">Ibrido</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Descrizione breve</label>
+      <textarea id="eventDesc" placeholder="Descrivi in 2-3 frasi l'essenza dell'evento…"></textarea>
+    </div>
+
+    <div class="nav-actions">
+      <span></span>
+      <button class="btn btn-primary" onclick="goTo(2)">Avanti →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 2: LOGISTICA -->
+  <div class="section" id="sec2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Luogo &amp; infrastruttura</h2>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="field">
+        <label>Data evento <span class="req">*</span></label>
+        <input type="date" id="eventDate">
+      </div>
+      <div class="field">
+        <label>Durata</label>
+        <select id="eventDuration">
+          <option value="">Seleziona…</option>
+          <option value="mezza">Mezza giornata (4h)</option>
+          <option value="giornata">Giornata intera (8h)</option>
+          <option value="weekend">Weekend (2 giorni)</option>
+          <option value="serale">Serale (3-4h)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="field">
+        <label>Luogo / Indirizzo</label>
+        <input type="text" id="eventLocation" placeholder="es. Spazio Base Milano, via…">
+      </div>
+      <div class="field">
+        <label>Piattaforma online</label>
+        <input type="text" id="eventPlatform" placeholder="es. Discord, Gather.town, Zoom…">
+      </div>
+    </div>
+
+    <div class="info-block">
+      <h3>✓ Infrastruttura necessaria</h3>
+      <div class="checklist" id="infraChecklist">
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box">✓</div>
+          <div><div class="check-label">Wi-Fi stabile + backup 4G</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box">✓</div>
+          <div><div class="check-label">Prese elettriche sufficienti / hub USB</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box">✓</div>
+          <div><div class="check-label">Proiettore o schermo per pitch finale</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box">✓</div>
+          <div><div class="check-label">Sale breakout per i team</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box">✓</div>
+          <div><div class="check-label">Catering (caffè, acqua, snack)</div></div>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="check-box">✓</div>
+          <div><div class="check-label">Pasto principale (pranzo / pizza)</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Note logistiche aggiuntive</label>
+      <textarea id="logisticNotes" placeholder="Parcheggio, accessibilità, indicazioni speciali…"></textarea>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-ghost" onclick="goTo(1)">← Indietro</button>
+      <button class="btn btn-primary" onclick="goTo(3)">Avanti →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 3: PARTECIPANTI -->
+  <div class="section" id="sec3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Partecipanti &amp; team</h2>
+    </div>
+
+    <div class="form-grid three" style="margin-bottom:24px;">
+      <div class="field">
+        <label>N° partecipanti <span class="req">*</span></label>
+        <div class="range-wrap">
+          <input type="range" min="5" max="100" value="25" id="partNum" oninput="document.getElementById('partNumVal').textContent=this.value">
+          <span class="range-val" id="partNumVal">25</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Persone per team</label>
+        <div class="range-wrap">
+          <input type="range" min="2" max="8" value="4" id="teamSize" oninput="document.getElementById('teamSizeVal').textContent=this.value">
+          <span class="range-val" id="teamSizeVal">4</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>N° mentori / facilitatori</label>
+        <div class="range-wrap">
+          <input type="range" min="0" max="10" value="2" id="mentorNum" oninput="document.getElementById('mentorNumVal').textContent=this.value">
+          <span class="range-val" id="mentorNumVal">2</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Pubblico target</label>
+      <div class="pill-group" id="audiencePills">
+        <div class="pill" data-val="dev">Developer</div>
+        <div class="pill" data-val="designer">Designer</div>
+        <div class="pill" data-val="pm">Product Manager</div>
+        <div class="pill" data-val="misto">Team misto</div>
+        <div class="pill" data-val="studenti">Studenti</div>
+        <div class="pill" data-val="aperto">Aperto a tutti</div>
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="field">
+        <label>Piattaforma iscrizioni</label>
+        <select id="regPlatform">
+          <option value="">Seleziona…</option>
+          <option value="luma">Luma</option>
+          <option value="eventbrite">Eventbrite</option>
+          <option value="typeform">Typeform</option>
+          <option value="form-google">Google Form</option>
+          <option value="proprio">Sito proprio</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Quota di partecipazione</label>
+        <select id="ticketType">
+          <option value="gratuito">Gratuito</option>
+          <option value="pagamento">A pagamento</option>
+          <option value="donazione">Donazione libera</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Criteri di selezione / requisiti</label>
+      <textarea id="selectionCriteria" placeholder="es. Esperienza minima, portfolio da inviare, selezione aperta…"></textarea>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-ghost" onclick="goTo(2)">← Indietro</button>
+      <button class="btn btn-primary" onclick="goTo(4)">Avanti →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 4: TECH STACK -->
+  <div class="section" id="sec4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Tech stack</h2>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Strumenti AI</label>
+      <div class="pill-group" id="aiPills">
+        <div class="pill" data-val="claude">Claude API</div>
+        <div class="pill" data-val="gpt">OpenAI GPT</div>
+        <div class="pill" data-val="gemini">Gemini</div>
+        <div class="pill" data-val="ollama">Ollama (locale)</div>
+        <div class="pill" data-val="groq">Groq</div>
+        <div class="pill" data-val="libero">Libero</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Strumenti design</label>
+      <div class="pill-group" id="designPills">
+        <div class="pill" data-val="figma">Figma</div>
+        <div class="pill" data-val="canva">Canva</div>
+        <div class="pill" data-val="framer">Framer</div>
+        <div class="pill" data-val="miro">Miro</div>
+        <div class="pill" data-val="libero-design">Libero</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Strumenti dev / prototipazione</label>
+      <div class="pill-group" id="devPills">
+        <div class="pill" data-val="replit">Replit</div>
+        <div class="pill" data-val="stackblitz">StackBlitz</div>
+        <div class="pill" data-val="github">GitHub</div>
+        <div class="pill" data-val="n8n">n8n</div>
+        <div class="pill" data-val="vercel">Vercel</div>
+        <div class="pill" data-val="supabase">Supabase</div>
+        <div class="pill" data-val="libero-dev">Libero</div>
+      </div>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="field">
+        <label>Tool aggiuntivi (opzionale)</label>
+        <input type="text" id="extraTools" placeholder="es. Notion, Slack, Discord, Linear…">
+      </div>
+      <div class="field">
+        <label>Stack proibito / sconsigliato</label>
+        <input type="text" id="bannedTools" placeholder="es. Nessun framework CSS, solo JS vanilla…">
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Note sullo stack</label>
+      <textarea id="stackNotes" placeholder="Indicazioni speciali, vincoli tecnici, credenziali da condividere…"></textarea>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-ghost" onclick="goTo(3)">← Indietro</button>
+      <button class="btn btn-primary" onclick="goTo(5)">Avanti →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 5: AGENDA -->
+  <div class="section" id="sec5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">Agenda</h2>
+    </div>
+
+    <p style="color:var(--muted); font-size:14px; margin-bottom:20px;">Costruisci il programma della giornata. Aggiungi, rimuovi e modifica i blocchi orari.</p>
+
+    <!-- GIORNO 1 -->
+    <div id="day1Block">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <span style="font-family:var(--font-mono); font-size:11px; color:var(--accent); background:rgba(232,245,66,.1); border:1px solid rgba(232,245,66,.3); border-radius:6px; padding:4px 10px;" id="day1Label">Giorno 1</span>
+        <input type="date" id="day1Date" style="max-width:180px; font-size:13px;" placeholder="Data giorno 1">
+      </div>
+      <div id="agendaSlots"></div>
+      <button class="add-btn" onclick="addAgendaSlot(1)">+ aggiungi blocco orario</button>
+    </div>
+
+    <!-- GIORNO 2 (visibile solo se weekend) -->
+    <div id="day2Block" style="display:none; margin-top:32px;">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <span style="font-family:var(--font-mono); font-size:11px; color:var(--accent2); background:rgba(255,92,53,.1); border:1px solid rgba(255,92,53,.3); border-radius:6px; padding:4px 10px;">Giorno 2</span>
+        <input type="date" id="day2Date" style="max-width:180px; font-size:13px;" placeholder="Data giorno 2">
+      </div>
+      <div id="agendaSlots2"></div>
+      <button class="add-btn" onclick="addAgendaSlot(2)">+ aggiungi blocco orario</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="form-grid" style="margin-bottom:24px;">
+      <div class="field">
+        <label>N° giurati</label>
+        <div class="range-wrap">
+          <input type="range" min="1" max="10" value="3" id="juryNum" oninput="document.getElementById('juryNumVal').textContent=this.value">
+          <span class="range-val" id="juryNumVal">3</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Premi previsti</label>
+        <input type="text" id="prizes" placeholder="es. Visibilità, voucher API, gadget, cash…">
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Criteri di giudizio</label>
+      <div class="pill-group" id="judgePills">
+        <div class="pill" data-val="creativita">Creatività</div>
+        <div class="pill" data-val="fattibilita">Fattibilità tecnica</div>
+        <div class="pill" data-val="design">Qualità design/UX</div>
+        <div class="pill" data-val="aderenza">Aderenza al tema</div>
+        <div class="pill" data-val="impatto">Impatto potenziale</div>
+        <div class="pill" data-val="presentazione">Presentazione</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:24px;">
+      <label>Premio del pubblico?</label>
+      <div class="pill-group" id="pubPrize">
+        <div class="pill" data-val="si">Sì (voto live)</div>
+        <div class="pill" data-val="no">No</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-ghost" onclick="goTo(4)">← Indietro</button>
+      <button class="btn btn-primary" onclick="goTo(6)">Vedi riepilogo →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 6: RIEPILOGO -->
+  <div class="section" id="sec6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">Riepilogo evento</h2>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="divider"></div>
+    <h3 style="font-family:var(--font-head); font-size:16px; margin-bottom:12px;">Esporta piano completo</h3>
+    <div class="export-box" id="exportBox"></div>
+    <button class="copy-btn" onclick="copyExport()">⎘ copia negli appunti</button>
+
+    <div class="nav-actions">
+      <button class="btn btn-ghost" onclick="goTo(5)">← Indietro</button>
+      <button class="btn btn-danger" onclick="resetAll()">↺ Ricomincia</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SECTIONS = 6;
+let currentSection = 1;
+
+// ─── NAVIGATION ───────────────────────────────────────────────────────────────
+
+function goTo(n) {
+  document.getElementById('sec' + currentSection).classList.remove('active');
+  currentSection = n;
+  document.getElementById('sec' + n).classList.add('active');
+  updateProgress();
+  if (n === 6) buildSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress() {
+  const pct = Math.round(((currentSection - 1) / (SECTIONS - 1)) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressSection').textContent = `Sezione ${currentSection} di ${SECTIONS}`;
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.querySelectorAll('.nav-step').forEach((el, i) => {
+    el.classList.toggle('active', i + 1 === currentSection);
+  });
+}
+
+// ─── NAV STEPS ────────────────────────────────────────────────────────────────
+
+const stepLabels = ['Concept', 'Logistica', 'Persone', 'Stack', 'Agenda', 'Riepilogo'];
+const navSteps = document.getElementById('navSteps');
+stepLabels.forEach((label, i) => {
+  const el = document.createElement('div');
+  el.className = 'nav-step' + (i === 0 ? ' active' : '');
+  el.textContent = `${i+1}. ${label}`;
+  el.onclick = () => goTo(i + 1);
+  navSteps.appendChild(el);
+});
+
+// ─── PILL GROUPS ──────────────────────────────────────────────────────────────
+
+function initPills(id, multi = true) {
+  document.querySelectorAll(`#${id} .pill`).forEach(pill => {
+    pill.addEventListener('click', () => {
+      if (!multi) document.querySelectorAll(`#${id} .pill`).forEach(p => p.classList.remove('selected'));
+      pill.classList.toggle('selected');
+    });
+  });
+}
+
+function getSelectedPills(id) {
+  return [...document.querySelectorAll(`#${id} .pill.selected`)].map(p => p.dataset.val);
+}
+
+initPills('formatPills', false);
+initPills('outputPills', true);
+initPills('modePills', false);
+initPills('audiencePills', true);
+initPills('aiPills', true);
+initPills('designPills', true);
+initPills('devPills', true);
+initPills('judgePills', true);
+initPills('pubPrize', false);
+
+// ─── CHECKLIST ────────────────────────────────────────────────────────────────
+
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+}
+
+// ─── AGENDA BUILDER ───────────────────────────────────────────────────────────
+
+const defaultAgendaDay1 = [
+  { time: '09:00', label: 'Registrazione + networking' },
+  { time: '09:30', label: 'Keynote + reveal tema/vincolo' },
+  { time: '10:00', label: 'Formazione team + brainstorming' },
+  { time: '12:30', label: 'Pranzo + check-in progress' },
+  { time: '13:30', label: 'Sprint build/design' },
+  { time: '18:00', label: 'Fine giornata — check-in intermedio' },
+  { time: '20:00', label: 'Cena di team (opzionale)' },
+];
+
+const defaultAgendaDay2 = [
+  { time: '09:00', label: 'Recap Giorno 1 + ripresa lavori' },
+  { time: '10:00', label: 'Sprint finale' },
+  { time: '12:30', label: 'Pranzo + freeze code/design' },
+  { time: '13:30', label: 'Preparazione demo (5 min a team)' },
+  { time: '15:00', label: 'Pitch dei team davanti alla giuria' },
+  { time: '16:30', label: 'Delibera giuria' },
+  { time: '17:00', label: 'Premiazione + aperitivo' },
+];
+
+let agendaItems  = [...defaultAgendaDay1];
+let agendaItems2 = [...defaultAgendaDay2];
+let isWeekend    = false;
+
+function renderAgendaFor(items, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'agenda-slot';
+    div.innerHTML = `
+      <input type="time" value="${item.time}" oninput="${containerId === 'agendaSlots' ? 'agendaItems' : 'agendaItems2'}[${i}].time=this.value">
+      <input type="text" value="${item.label}" placeholder="Descrizione attività…" oninput="${containerId === 'agendaSlots' ? 'agendaItems' : 'agendaItems2'}[${i}].label=this.value">
+      <button class="remove-btn" onclick="removeAgendaSlot(${i}, ${containerId === 'agendaSlots' ? 1 : 2})">×</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderAgenda() {
+  renderAgendaFor(agendaItems, 'agendaSlots');
+  if (isWeekend) renderAgendaFor(agendaItems2, 'agendaSlots2');
+}
+
+renderAgenda();
+
+function addAgendaSlot(day) {
+  if (day === 1) { agendaItems.push({ time: '10:00', label: '' }); renderAgendaFor(agendaItems, 'agendaSlots'); }
+  else           { agendaItems2.push({ time: '10:00', label: '' }); renderAgendaFor(agendaItems2, 'agendaSlots2'); }
+}
+function removeAgendaSlot(i, day) {
+  if (day === 1) { agendaItems.splice(i, 1); renderAgendaFor(agendaItems, 'agendaSlots'); }
+  else           { agendaItems2.splice(i, 1); renderAgendaFor(agendaItems2, 'agendaSlots2'); }
+}
+
+// Watch durata select → show/hide Giorno 2
+document.getElementById('eventDuration').addEventListener('change', function() {
+  isWeekend = this.value === 'weekend';
+  const d2 = document.getElementById('day2Block');
+  const lbl = document.getElementById('day1Label');
+  if (isWeekend) {
+    d2.style.display = 'block';
+    lbl.textContent = 'Giorno 1';
+    renderAgendaFor(agendaItems2, 'agendaSlots2');
+    // auto-fill day2 date if day1 is set
+    const d1val = document.getElementById('day1Date').value;
+    if (d1val) {
+      const d = new Date(d1val);
+      d.setDate(d.getDate() + 1);
+      document.getElementById('day2Date').value = d.toISOString().split('T')[0];
+    }
+  } else {
+    d2.style.display = 'none';
+    lbl.textContent = 'Giorno 1';
+  }
+});
+
+// Auto-fill day2 when day1 date changes
+document.getElementById('day1Date').addEventListener('change', function() {
+  if (isWeekend && this.value) {
+    const d = new Date(this.value);
+    d.setDate(d.getDate() + 1);
+    document.getElementById('day2Date').value = d.toISOString().split('T')[0];
+  }
+  // also sync with eventDate
+  document.getElementById('eventDate').value = this.value;
+});
+document.getElementById('eventDate').addEventListener('change', function() {
+  document.getElementById('day1Date').value = this.value;
+  if (isWeekend && this.value) {
+    const d = new Date(this.value);
+    d.setDate(d.getDate() + 1);
+    document.getElementById('day2Date').value = d.toISOString().split('T')[0];
+  }
+});
+
+// ─── SUMMARY ──────────────────────────────────────────────────────────────────
+
+function val(id) { return (document.getElementById(id)?.value || '').trim(); }
+
+function buildSummary() {
+  const grid = document.getElementById('summaryGrid');
+  const pct = Math.round((parseInt(val('partNum') || 25) / parseInt(val('teamSize') || 4)));
+
+  const items = [
+    { label: 'Nome evento', value: val('eventName') || '—' },
+    { label: 'Tema / vincolo', value: `${val('eventTheme') || '—'} / ${val('eventConstraint') || '—'}` },
+    { label: 'N° partecipanti', big: true, value: val('partNum') || '25' },
+    { label: 'Team stimati', big: true, value: String(pct) },
+    { label: 'Data', value: val('eventDate') || '—' },
+    { label: 'Durata', value: val('eventDuration') || '—' },
+    { label: 'Luogo', value: val('eventLocation') || '—' },
+    { label: 'Piattaforma', value: val('eventPlatform') || '—' },
+    { label: 'Formato', value: getSelectedPills('formatPills').join(', ') || '—' },
+    { label: 'Output atteso', pills: getSelectedPills('outputPills') },
+    { label: 'Pubblico target', pills: getSelectedPills('audiencePills') },
+    { label: 'Stack AI', pills: getSelectedPills('aiPills') },
+  ];
+
+  grid.innerHTML = items.map(item => `
+    <div class="summary-card">
+      <h4>${item.label}</h4>
+      ${item.big ? `<p class="big">${item.value}</p>` :
+        item.pills ? item.pills.map(p => `<span class="summary-tag">${p}</span>`).join('') :
+        `<p>${item.value}</p>`}
+    </div>
+  `).join('');
+
+  buildExport();
+}
+
+function buildExport() {
+  const lines = [
+    `# ${val('eventName') || 'NOME EVENTO'}`,
+    ``,
+    `## Concept`,
+    `Tema: ${val('eventTheme') || '—'}`,
+    `Vincolo creativo: ${val('eventConstraint') || '—'}`,
+    `Formato: ${getSelectedPills('formatPills').join(', ') || '—'}`,
+    `Modalità: ${getSelectedPills('modePills').join(', ') || '—'}`,
+    `Output: ${getSelectedPills('outputPills').join(', ') || '—'}`,
+    ``,
+    `## Logistica`,
+    `Data: ${val('eventDate') || '—'}`,
+    `Durata: ${val('eventDuration') || '—'}`,
+    `Luogo: ${val('eventLocation') || '—'}`,
+    `Piattaforma: ${val('eventPlatform') || '—'}`,
+    ``,
+    `## Partecipanti`,
+    `N° partecipanti: ${val('partNum') || '25'}`,
+    `Persone/team: ${val('teamSize') || '4'}`,
+    `Mentori: ${val('mentorNum') || '2'}`,
+    `Target: ${getSelectedPills('audiencePills').join(', ') || '—'}`,
+    ``,
+    `## Tech stack`,
+    `AI: ${getSelectedPills('aiPills').join(', ') || '—'}`,
+    `Design: ${getSelectedPills('designPills').join(', ') || '—'}`,
+    `Dev: ${getSelectedPills('devPills').join(', ') || '—'}`,
+    ``,
+    `## Agenda`,
+    ...(isWeekend
+      ? [
+          `### Giorno 1 (${document.getElementById('day1Date').value || '—'})`,
+          ...agendaItems.map(a => `${a.time}  ${a.label}`),
+          ``,
+          `### Giorno 2 (${document.getElementById('day2Date').value || '—'})`,
+          ...agendaItems2.map(a => `${a.time}  ${a.label}`),
+        ]
+      : agendaItems.map(a => `${a.time}  ${a.label}`)
+    ),
+    ``,
+    `## Giuria & premi`,
+    `Giurati: ${val('juryNum') || '3'}`,
+    `Premi: ${val('prizes') || '—'}`,
+    `Criteri: ${getSelectedPills('judgePills').join(', ') || '—'}`,
+    `Premio pubblico: ${getSelectedPills('pubPrize').join(', ') || '—'}`,
+  ];
+  document.getElementById('exportBox').textContent = lines.join('\n');
+}
+
+function copyExport() {
+  const txt = document.getElementById('exportBox').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ copiato!';
+    setTimeout(() => { btn.textContent = '⎘ copia negli appunti'; }, 2000);
+  });
+}
+
+function resetAll() {
+  if (!confirm('Sei sicuro? Tutti i dati verranno cancellati.')) return;
+  location.reload();
+}
+
+updateProgress();
+</script>
+</body>
+</html>
